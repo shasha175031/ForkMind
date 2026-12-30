@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>饭选 · ForkMind</title>
+<link rel="stylesheet" href="web/style.css">
+</head><body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="logo" viewBox="0 0 44 44">
+ <rect width="44" height="44" rx="14" fill="#164f40"/><path d="M8 21h28C34 39 10 39 8 21Z" fill="#fff9eb"/>
+ <path d="M14 16q0-3 3-3M22 16l10-9M26 17l11-6" stroke="#ffb552" stroke-width="2.7" stroke-linecap="round" fill="none"/>
+</symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 2M12 17h.01"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M15 6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2ZM19 2v6m-3-3h6"/></symbol>
+</defs></svg>
+<header><div class="wrap head">
+  <div class="brand"><svg width="36" height="36"><use href="#logo"/></svg>饭选 <b>ForkMind</b></div>
+  <div class="nav"><button data-act="guide" class="guide"><svg class="ic"><use href="#help"/></svg>接入指南</button>
+  <div class="tabs" id="tabs"><button data-act="demo">模拟体验</button><button data-act="real">真实比价</button></div></div>
+</div></header>
+<main class="wrap">
+<section class="hero">
+<svg class="meal" aria-hidden="true" viewBox="0 0 320 145">
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="171" cy="135" rx="102" ry="6" fill="#e2e5ca"/>
+<path d="M215 67 300 10M218 72l92-47" stroke="#173f33" stroke-width="6"/>
+<path d="M239 51 300 10M244 59l66-34" stroke="#f48643" stroke-width="3.4"/>
+<g stroke="#1e4c38" stroke-width="2.6" fill="#9bc57b">
+<path d="M139 82c-40 9-56-4-61-20-6-15 2-19 14-14-6-18 14-20 20-9 4-15 15-8 17 1l14 34Z"/>
+<path d="M223 79q-8-30 25-29-3 12-10 18 32-9 17 10Z" fill="#64a878"/>
+<path d="M110 78q-3-23 17-25 4-21 24-18 23-17 44 2 15-2 21 15 19-1 22 28Z" fill="#fff7d9"/>
+<path d="M147 47l4-2m11 7 3 2m9-13 4 3m10 14 3-3m13-7 3 3m-71 9-3 4" fill="none" stroke="#a59565"/>
+<path d="M105 80c-10-1-12-15 0-17-3-10 13-19 23-13 12-14 38-1 32 13 19 5 10 17 0 19Z" fill="#fffef7"/>
+<circle cx="129" cy="67" r="13" fill="#ffb12d"/>
+<path d="M180 80q-14-21 7-21 7-14 20-3 16-4 21 18l-2 10Z" fill="#ea7437"/>
+<path d="m185 64 6 9m5-13 6 10m5-10 7 10" stroke="#fff2c8"/>
+<path d="M143 120v13q24 7 48 0v-13" fill="#f29454"/>
+<path d="M76 79h182q-14 51-92 51T76 79Z" fill="#22705a"/>
+<path d="M78 79h178" stroke-width="11"/><path d="M78 79h178" stroke="#f7f1cf" stroke-width="6"/>
+<path d="m109 96 6 7 6-7 6 7 6-7m17 0 6 7 6-7 6 7 6-7m17 0 6 7 6-7 6 7 6-7" stroke="#cde2aa" fill="none"/>
+</g>
+<path d="M134 25c11-8-4-9 3-18m18 16c11-9-3-10 4-20" stroke="#7da486" fill="none" stroke-width="3"/>
+<path d="m42 48 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm235 35 3 10 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ed9142"/>
+<path d="M85 111q-25 3-27-11 15-1 27 11ZM202 21q14-22 29-12-11 10-29 12Z" fill="#8aaf58"/>
+</g></svg>
+<h1>今天，想吃点什么<span>？</span></h1>
+<p id="tagline"></p>
+<form id="ask">
+  <svg class="ic"><use href="#spark"/></svg>
+  <input id="request" maxlength="500" aria-label="你的点餐需求" required placeholder="说说想吃的、预算和时间要求">
+  <button class="primary" type="submit"><span id="go">开始比价</span><svg class="ic"><use href="#arrow"/></svg></button>
+</form>
+<div class="presets" id="presets"></div>
+</section>
+<div id="message" role="status" aria-live="polite"></div>
+<div class="columns">
+  <section class="results"><div class="titlebar"><h2>比价结果 <span id="count"></span></h2><div id="sort" class="sort"></div></div>
+    <div id="filters"></div>
+    <div class="refine"><button data-act="adjust" class="flat">调整条件</button><div id="undoBar"></div><button class="link" data-act="explain">查看筛选过程</button></div>
+    <div id="advice"></div><div id="cards" aria-live="polite"></div>
+  </section>
+  <aside><div class="panel">
+    <div class="panelTitle"><h2>询价渠道</h2><span id="sourceTag"></span></div>
+    <div id="sources"></div>
+    <div id="sideAction"></div>
+  </div><small id="hint"></small>
+    <div class="panel evalPanel"><div class="panelTitle"><h2>规则评测</h2><span>本地</span></div>
+      <p id="evalInfo">用固定样例检查费用计算、排序和异常报价。</p>
+      <button class="flat" data-act="eval">运行评测 <svg class="ic"><use href="#arrow"/></svg></button></div></aside>
+</div>
+<footer><span>ForkMind · 本地版</span><span>只做比选，不提交订单或付款</span></footer>
+</main>
+<dialog id="modal"><div id="sheet"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="web/core.js"></script><script src="web/criteria.js"></script><script src="web/evals.js"></script><script src="web/app.js"></script>
+</body></html>
