@@ -14,6 +14,7 @@ const quoteSchema={type:'object',properties:{
   minutes:{type:['integer','null'],minimum:1,maximum:1440},rating:{type:['number','null'],minimum:0,maximum:5}
 },required:['source','shop','item'],additionalProperties:false};
 const tools=[
+  ...require("./local_tools.js"),
   ['plan_inquiry','生成一条只询价、不下单的中文询价词和预算、时间、评分条件。不会发送任何消息。',{request:text},['request'],p=>Food.plan(p.request)],
   ['mock_quotes','仅限明确的模拟演示。返回虚构的多渠道外卖报价，严禁当作实时数据。',{request:text,sort},['request'],p=>Food.mock(p.request,p.sort)],
   ['compare_quotes','比较用户提供并核实的真实报价。不得混入模拟数据，未知费用留空。无任何下单操作。',{request:text,rows:{type:'array',maxItems:100,items:quoteSchema},sort},['request','rows'],p=>Food.compare(p.request,p.rows,p.sort)],

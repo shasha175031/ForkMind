@@ -144,3 +144,7 @@ dialog::backdrop{background:#09231c66;backdrop-filter:blur(3px)}
 .cases div{margin-bottom:9px;overflow-wrap:anywhere}
 .cases .fail{color:#993412}
 #sheet #preview{color:var(--green);background:var(--soft);padding:10px;border-radius:9px}
+#aiPanel{margin-top:14px;color:var(--dim)}
+#aiPanel button{padding:8px 14px;margin-right:8px;border-radius:18px}
+#aiPanel button:disabled{opacity:.65;cursor:wait}
+#aiForm select{font:inherit;padding:8px;border-radius:8px;background:white}

@@ -214,6 +214,7 @@ function search(s,nextSort=sort){
   message('');if(request!==s.trim()){picked=null;historyForView().length=0;}
   request=s.trim();sort=nextSort;update();
   if(!demo) askPrompt();
+  return true;
 }
 $('ask').onsubmit=e=>{e.preventDefault();search($('request').value);};
 $('presets').innerHTML=presets.map(([label],i)=>button(label,'preset','data-id="'+i+'"','')).join('');
@@ -260,3 +261,141 @@ document.addEventListener('click',e=>{
   }
 });
 update();
+
+// The local model only proposes filters. Never send quotes or apply silently.
+if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
+  fetch('/api/status').then(r=>r.json()).then(({model})=>{
+    if(!model)return;
+    $('aiPanel').hidden=false;
+    $('agentPanel').hidden=false;
+    const btn=$('aiParse'),state=$('aiState');
+    const idle=model+' · 仅在点击时发送输入框文字到本机';
+    state.textContent=idle;
+    btn.onclick=async()=>{
+      const text=$('request').value.trim(),mode=demo;
+      if(!text){$('request').focus();return;}
+      btn.disabled=true;
+      state.textContent='正在提取预算、送达时间和评分…';
+      try{
+        const res=await fetch('/api/intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+        const result=await res.json();
+        if(!res.ok)throw Error(result.error||'解析失败');
+        state.textContent=idle;
+        if(mode!==demo||text!==$('request').value.trim()||$('modal').open){
+          toast('页面已变化，请重新解析');return;
+        }
+        const a=result.intent;
+        const input=(key,label,max,step,min=0)=>'<label>'+label+'<input type="number" name="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" placeholder="不限" value="'+esc(a[key]??'')+'"></label>';
+        show('核对 AI 理解的条件','<p>'+esc(text)+'</p><p>'+esc(result.model)+(result.raw_sort!==a.sort?' · 已按明确偏好修正排序':'')+' · '+result.elapsed_ms+' ms · 可能误读，请核对。留空代表不限，询价保留原文。</p>'+
+          '<form id="aiForm">'+input('budget','总价上限（元）',100000,.01)+input('minutes','最迟送达（分钟）',1440,1,1)+input('rating','最低评分',5,.01)+
+          '<label>优先考虑<select name="sort">'+Object.entries(sorts).map(([k,v])=>'<option value="'+k+'" '+(a.sort===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+          '<div class="actions">'+button('取消','close')+'<button class="primary" type="submit">确认并筛选</button></div></form>');
+        $('aiForm').onsubmit=e=>{
+          e.preventDefault();
+          const {sort:order,...filters}=Object.fromEntries(new FormData(e.target));
+          const limits=Criteria.apply(current,filters).limits;
+          close();
+          if(search(text,order))applyLimits(limits);
+        };
+      }catch(err){state.textContent=(err.message||'本地服务不可用')+'。仍可直接比价。';}
+      finally{btn.disabled=false;}
+    };
+  }).catch(()=>{ /* Offline and Node-only versions keep their original UI. */ });
+}
+
+const toolNames={total:'比较总价',minutes:'比较时长',rating:'比较评分',relax:'试算放宽条件',missing:'检查缺项',inquiry:'准备询价词',finish:'结束分析'};
+function inspectTool(name,base,value){
+  if(name==='inquiry')return [value.prompt,'询价词已生成，未发送'];
+  if(name==='missing'){
+    const unknown=value.map(id=>base.items[id]);
+    return [unknown.map(r=>r.shop+' · '+r.reasons.join('、')).join('；')||'没有待核实的报价',unknown.length+' 份待核实'];
+  }
+  if(name==='relax'){
+    const tips=value.map(t=>({...t,row:base.items[t.id]}));
+    return [tips.map(t=>t.label+' → '+t.row.shop+' '+money(t.row.total)).join('；')||'没有只改一个条件就能满足的方案',tips.length+' 个放宽方案'];
+  }
+  const r=base.items[value.id];
+  if(!r)return ['没有可核实的数据','无数据'];
+  const summary=[money(r.total),r.minutes==null?'时间未知':r.minutes+' 分钟',r.rating==null?'评分未知':r.rating+' 星'].join(' · ');
+  return [sources[r.source][0]+' / '+r.shop+' / '+r.item+' · '+summary,summary];
+}
+$('agentRun').onclick=async()=>{
+  const base=current;
+  if($('request').value.trim()!==base.request){toast('请先提交新需求，再分析比价结果');return;}
+  const controller=new AbortController();
+  show('比价助手','<p>'+(base.demo?'模拟报价':'手动录入报价')+' · '+esc(Criteria.describe(base.limits))+'</p><ol id="agentLog" aria-live="polite"></ol><p id="agentStatus"></p>'+button('关闭','close'));
+  const log=$('agentLog'),status=$('agentStatus');
+  $('modal').addEventListener('close',()=>controller.abort(),{once:true});
+  function line(title,detail){
+    const li=document.createElement('li'),b=document.createElement('b'),p=document.createElement('p');
+    b.textContent=title;p.textContent=detail;li.append(b,p);log.append(li);
+  }
+  try{
+    status.textContent='模型正在选择工具…';
+    await runAgent(base,line,controller.signal);
+    status.textContent='分析结束。未修改条件、发送询价或提交订单。';
+  }catch(e){if(!controller.signal.aborted)status.textContent='分析已停止。'+e.message+'，可继续手动比价。';}
+};
+
+async function runAgent(base,line,signal){
+  const history=[base.items.length+' 份报价，'+base.matchCount+' 份符合'];
+  line(base.demo?'读取模拟报价':'读取已录入报价',history[0]);
+  const required=base.matchCount?base.sort:base.items.some(r=>r.status==='unknown')?'missing':'relax';
+  let options=base.matchCount?[base.sort,...Object.keys(sorts).filter(k=>k!==base.sort)]:base.items.some(r=>r.status==='over')?['relax']:[];
+  if(base.items.some(r=>r.status==='unknown'))options.push('missing');
+  if(!base.demo)options.push('inquiry');
+  if(!base.items.length){
+    if(base.demo){line('模拟菜单没有该商品','请换个需求');return [];}
+    options=['inquiry'];
+  }
+  const trace=[];
+  for(let i=0;i<4&&options.length;i++){
+      if(i===3&&options.includes(required))options=[required];
+      const res=await fetch('/api/step',{method:'POST',signal:signal,headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:base.request,priority:base.sort,options,history,limits:base.limits,rows:base.items.map(({total,minutes,rating})=>({total,minutes,rating}))})});
+      const {action,elapsed_ms,error,mcp}=await res.json();
+      if(!res.ok||!options.includes(action))throw Error(error||'工具选择无效');
+      if(action==='finish'){line('结束分析',elapsed_ms+' ms');break;}
+      const [detail,summary]=inspectTool(action,base,mcp.value);
+      trace.push({action,...mcp});
+      line(toolNames[action]+' · '+mcp.tool+' · 模型 '+elapsed_ms+' ms / MCP '+mcp.ms+' ms',detail);
+      history.push(action+' → '+summary);
+      options=options.filter(k=>k!==action&&k!=='finish');
+      if(options.length&&!options.includes(required))options.push('finish');
+    }
+  return trace;
+}
+
+$('agentEval').onclick=async()=>{
+  show('Agent 评测','<p>使用固定测试数据，逐例调用本机模型和 MCP。关闭停止后续评测。</p><ol id="evalTrace"></ol><p id="evalProgress" role="status"></p>'+button('关闭','close'));
+  const controller=new AbortController(),progress=$('evalProgress'),list=$('evalTrace');
+  $('modal').addEventListener('close',()=>controller.abort(),{once:true});
+  const q='鸡腿饭，预算25元，30分钟内送到';
+  const unknown={source:'mcd',shop:'示例',item:'鸡腿饭',total:null,minutes:15,rating:4.6};
+  const cases=[
+    ['最低价',mock(q),'total','rank_local',(v,b)=>b.items[v.id]?.total===18.8],
+    ['最快送达',mock(q,'minutes'),'minutes','rank_local',(v,b)=>b.items[v.id]?.minutes===19],
+    ['最高评分',mock(q,'rating'),'rating','rank_local',(v,b)=>b.items[v.id]?.rating===4.9],
+    ['双重限制',mock('鸡腿饭20元以内20分钟内'),'relax','relax_local',v=>v.length===2&&v.some(t=>t.label.includes('1.9'))&&v.some(t=>t.label.includes('6 分钟'))],
+    ['缺少实付',compare(q,[unknown]),'missing','check_local',v=>v.length===1&&v[0]===0],
+    ['空报价询价',compare(q,[]),'inquiry','plan_inquiry',v=>v.prompt.includes(q)&&v.prompt.includes('不要加购')]
+  ];
+  let passed=0,first=0;
+  for(const [label,base,want,tool,check] of cases){
+    const li=document.createElement('li');list.append(li);
+    li.textContent=label+' · 运行中';
+    try{
+      const trace=await runAgent(base,()=>{},controller.signal);
+      const hit=trace.find(t=>t.action===want&&t.tool===tool);
+      const ok=hit&&check(hit.value,base)&&trace.length<=4&&new Set(trace.map(t=>t.action)).size===trace.length;
+      if(ok)passed++;
+      if(trace[0]?.action===want)first++;
+      li.textContent=label+(ok?' ✓ ':' × ') + trace.map(t=>t.action).join(' → ');
+    }catch(e){
+      if(controller.signal.aborted)return;
+      li.textContent=label+' × '+e.message;
+    }
+    progress.textContent='任务通过 '+passed+'/'+cases.length+' · 首步命中 '+first+'/'+cases.length;
+  }
+  progress.textContent+=' · 完成';
+};

@@ -52,7 +52,7 @@ test('stdio 子进程完成 MCP 初始化、枚举和模拟调用',()=>{
   assert.equal(run.status,0);
   const [hello,list,answer]=run.stdout.trim().split('\n').map(s=>JSON.parse(s).result);
   assert.equal(hello.protocolVersion,'2025-06-18');
-  assert.equal(list.tools.length,4);assert.equal(JSON.parse(answer.content[0].text).demo,true);
+  assert.equal(list.tools.length,7);assert.equal(JSON.parse(answer.content[0].text).demo,true);
 });
 async function call(url,payload,host='127.0.0.1:8765'){
   const srv=makeServer(),handler=srv.listeners('request')[0],out={};

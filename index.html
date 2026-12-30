@@ -57,6 +57,7 @@
   <button class="primary" type="submit"><span id="go">开始比价</span><svg class="ic"><use href="#arrow"/></svg></button>
 </form>
 <div class="presets" id="presets"></div>
+<div id="aiPanel" hidden><button type="button" class="soft" id="aiParse">用本地 AI 理解需求</button> <small id="aiState" role="status"></small></div>
 </section>
 <div id="message" role="status" aria-live="polite"></div>
 <div class="columns">
@@ -70,6 +71,7 @@
     <div id="sources"></div>
     <div id="sideAction"></div>
   </div><small id="hint"></small>
+    <div id="agentPanel" class="panel evalPanel" hidden><div class="panelTitle"><h2>比价助手</h2><span>只读</span></div><p>用本地模型分析当前结果。本机 MCP 读取匿名数字，模型只看需求、偏好与摘要。</p><button id="agentRun" class="soft">运行 Agent</button> <button class="link" id="agentEval">评测 Agent</button></div>
     <div class="panel evalPanel"><div class="panelTitle"><h2>规则评测</h2><span>本地</span></div>
       <p id="evalInfo">用固定样例检查费用计算、排序和异常报价。</p>
       <button class="flat" data-act="eval">运行评测 <svg class="ic"><use href="#arrow"/></svg></button></div></aside>
